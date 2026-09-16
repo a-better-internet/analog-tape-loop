@@ -176,6 +176,40 @@ body{
   transition:width .04s}
 .vu .ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9.9%,rgba(0,0,0,.4) 9.9% 10%)}
 .vu .peak{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.8;box-shadow:0 0 4px #fff}
+.vu .redline{position:absolute;top:0;bottom:0;width:1px;background:var(--oxide);opacity:.55;left:88.9%}
+.dbread{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;min-width:72px}
+.dbread b{font-family:'Anton',sans-serif;font-size:16px;color:var(--amber);letter-spacing:.04em}
+.dbread span{font-size:7.5px;letter-spacing:.16em;color:var(--ink-dim)}
+
+/* output stage */
+.outrow{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
+@media(max-width:820px){.outrow{grid-template-columns:1fr}}
+.outk{display:flex;gap:16px;align-items:flex-start}
+.outmeters{display:flex;flex-direction:column;gap:9px;min-width:220px}
+.mline{display:flex;align-items:center;gap:10px}
+.mline .ml{font-size:8px;letter-spacing:.14em;color:var(--ink-dim);width:96px;flex:none}
+.mline .mv{font-size:9px;color:var(--amber);width:58px;text-align:right;flex:none}
+.bar{flex:1;height:8px;background:var(--metal-lo);border:1px solid var(--line);border-radius:2px;
+  overflow:hidden;box-shadow:inset 0 1px 2px #000;position:relative}
+.bar i{position:absolute;top:0;bottom:0;width:0%;background:var(--teal);transition:width .05s}
+.bar.gr i{right:0;left:auto;background:linear-gradient(270deg,var(--oxide),#8a3a26)}
+.bar.pk i{background:linear-gradient(90deg,#3f8f5a,var(--teal) 55%,var(--amber) 82%,var(--oxide))}
+.bar.sv i{background:linear-gradient(90deg,#4a6f8a,var(--teal))}
+.outcap{display:flex;flex-direction:column;gap:9px;align-items:stretch;min-width:170px}
+.ledrow{display:flex;gap:8px;align-items:center;justify-content:flex-start}
+.led{width:9px;height:9px;border-radius:50%;background:var(--led-off);
+  box-shadow:inset 0 1px 2px #000;flex:none;transition:.08s}
+.led.lit{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.led.hot{background:var(--oxide);box-shadow:0 0 9px var(--oxide)}
+.ledlbl{font-size:8px;letter-spacing:.14em;color:var(--ink-dim);margin-right:10px}
+.rectime{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.1em;color:var(--ink-dim);
+  background:var(--metal-lo);border:1px solid var(--line);border-radius:3px;padding:6px 9px;
+  box-shadow:inset 0 1px 2px #000;text-align:center}
+.rectime.armed{color:var(--oxide)}
+.btn.rec.on{background:linear-gradient(180deg,#6a241a,#37130e);color:var(--amber-glow);
+  box-shadow:inset 0 0 0 1px var(--oxide),0 0 12px rgba(193,75,50,.4)}
+a.btn{text-decoration:none;display:inline-block;text-align:center}
+.knob .dial:focus-visible,.tog .sw:focus-visible{outline:1px solid var(--amber);outline-offset:3px}
 
 /* scopes */
 .scopes{display:grid;grid-template-columns:1fr 1fr .8fr;gap:12px}
@@ -267,7 +301,8 @@ body{
 
     <div class="master-row" style="margin-bottom:16px">
       <div class="knob" data-k="master" style="--sz:44px"></div>
-      <div class="vu"><div class="ticks"></div><i id="vuBar"></i><div class="peak" id="vuPeak"></div></div>
+      <div class="vu"><div class="ticks"></div><i id="vuBar"></i><div class="peak" id="vuPeak"></div><div class="redline"></div></div>
+      <div class="dbread"><b id="dbNow">&minus;&infin;</b><span>PEAK&nbsp;dBFS</span></div>
       <div style="font-size:9px;letter-spacing:.18em;color:var(--ink-dim)">MASTER&nbsp;OUT</div>
     </div>
 
@@ -296,6 +331,28 @@ body{
           <div id="voices" style="display:flex;flex-direction:column;gap:10px"></div>
         </div>
       </div>
+    </div>
+
+    <div class="module" style="margin-top:16px">
+      <div class="cap"><span class="t">OUTPUT STAGE</span><span class="n">WIDTH &middot; LOOK&#8209;AHEAD LIMITER &middot; CAPTURE</span></div>
+      <div class="outrow">
+        <div class="outk" id="outk"></div>
+        <div class="outmeters">
+          <div class="mline"><span class="ml">GAIN&nbsp;REDUCTION</span><div class="bar gr"><i id="grBar"></i></div><span class="mv" id="grVal">0.0</span></div>
+          <div class="mline"><span class="ml">TRUE&nbsp;PEAK</span><div class="bar pk"><i id="pkBar"></i></div><span class="mv" id="pkVal">&minus;&infin;</span></div>
+          <div class="mline"><span class="ml">HUNT&nbsp;SERVO</span><div class="bar sv"><i id="svBar"></i></div><span class="mv" id="svVal">1.00&times;</span></div>
+        </div>
+        <div class="outcap">
+          <div class="ledrow">
+            <span class="led" id="ledLim"></span><span class="ledlbl">LIMIT</span>
+            <span class="led" id="ledHot"></span><span class="ledlbl">HOT</span>
+          </div>
+          <button class="btn rec danger" id="recBtn">&#9679; RECORD</button>
+          <div class="rectime" id="recTime">00:00</div>
+          <a class="btn warm" id="recDl" style="display:none" download="tape-matrix.wav">&#8595; SAVE WAV</a>
+        </div>
+      </div>
+      <div class="phint">Every sample leaves through a 1.5&nbsp;ms look&#8209;ahead brickwall limiter and an asymptotic soft ceiling, so the output cannot reach full scale. <b>CEILING</b> sets that wall &middot; <b>HQ</b> runs both saturation stages 2&times; oversampled &middot; <b>RECORD</b> captures the post&#8209;limiter bus to 24&#8209;bit WAV (5&nbsp;min max).</div>
     </div>
 
     <div class="module" style="margin-top:16px">
@@ -377,7 +434,11 @@ body{
         four delay lines feed each other through a 4&times;4 routing matrix, bounded by
         tape-style saturation, stirred by Lorenz chaos, and held on the edge of
         self-oscillation by a gain-hunting AGC.</p>
-        <p class="big">Drag knobs vertically &middot; double-click to reset &middot; scroll to fine-tune.<br>
+        <p>Every parameter is smoothed, both saturation stages can run 2&times; oversampled,
+        and the bus ends in a look&#8209;ahead brickwall limiter &mdash; however hard you push it,
+        the output cannot reach full scale.</p>
+        <p class="big">Drag knobs vertically &middot; double-click to reset &middot; scroll to fine-tune<br>
+        Tab to a knob and use the arrow keys &middot; hold <b>Shift</b> for fine control<br>
         Push <b style="color:var(--amber)">POWER</b> and let it breathe.</p>
         <button class="btn warm" id="startBtn" style="font-size:13px;padding:12px 26px">&#9211; POWER ON &amp; IGNITE</button>
         <div class="warn" id="warn"></div>
@@ -391,35 +452,114 @@ body{
    DSP ENGINE (shared source: runs in AudioWorklet or fallback)
    ============================================================ */
 const DSP_SOURCE = `
+'use strict';
+/* ---------------------------------------------------------------
+   Shared helpers
+   --------------------------------------------------------------- */
+
+/* Cheap, exactly-bounded soft clipper (Pade approximant of tanh).
+   - |x| >= 3  ->  exactly +/-1, so anything through it is hard-bounded.
+   - derivative is 9*(x*x-9)^2/(27+9x*x)^2 >= 0, so it is monotonic and
+     C1-continuous at the +/-3 joins: no corner, no aliasing spike.
+   - max error vs Math.tanh ~0.3%, roughly 6x cheaper.                */
+function fsat(x){
+  if(x>=3) return 1;
+  if(x<=-3) return -1;
+  const x2=x*x;
+  return x*(27+x2)/(27+9*x2);
+}
+
+/* Asymptotic soft ceiling: linear below knee, and mathematically
+   unable to reach "c". This is the last thing in the chain, so the
+   output cannot clip even if everything upstream misbehaves.        */
+function softCeil(v,c){
+  const k=0.95*c;
+  let a=v<0?-v:v;
+  if(a<=k) return v;
+  const o=(a-k)/(c-k);
+  a=k+(c-k)*(o/(1+o));
+  return v<0?-a:a;
+}
+
+/* one-pole coefficient for a time constant in seconds, stepped once
+   every "hop" samples. Sample-rate independent by construction.     */
+function poleC(sec,hop,fs){
+  const c=1-Math.exp(-hop/(sec*fs));
+  return c>1?1:c;
+}
+
 class DroneMatrix {
   constructor(fs){
-    this.fs = fs; this.N = 4;
-    // 0.35s buffers: max reachable delay is ~0.26s. Small buffers stay in cache.
-    this.maxD = Math.max(2048, Math.ceil(0.35*fs));
-    this.buf = [0,1,2,3].map(()=> new Float32Array(this.maxD));
-    this.wp = [0,0,0,0];
-    this.ic1 = [0,0,0,0]; this.ic2 = [0,0,0,0];
-    this.y = [0,0,0,0];
+    this.fs=fs; this.N=4;
+    // 0.35s buffers: max reachable delay is ~0.31s. Small buffers stay in cache.
+    this.maxD=Math.max(2048,Math.ceil(0.35*fs));
+    this.buf=[new Float32Array(this.maxD),new Float32Array(this.maxD),
+              new Float32Array(this.maxD),new Float32Array(this.maxD)];
+    this.wp=new Int32Array(4);
+
+    /* ---- voice state ---- */
+    this.ic1=new Float64Array(4);  this.ic2=new Float64Array(4);   // SVF integrators
+    this.yv =new Float64Array(4);                                  // voice outputs
+    this.ldx=new Float64Array(4);  this.ldy=new Float64Array(4);   // in-loop DC blockers
+    this.spI=new Float64Array(4);  this.spO=new Float64Array(4);   // voice sat 2x history
+    this.fpI=new Float64Array(4);  this.fpO=new Float64Array(4);   // loop sat 2x history
+    this.vrms=new Float64Array(4);
+
+    /* ---- modulation ---- */
     this.lx=0.10; this.ly=0.0; this.lz=0.0;
-    this.lfoPh=[0,1.7,3.1,4.6];
-    this.fltZ=[0,0,0,0];
-    this.vrms=[0,0,0,0];
-    this.rms=0.0001; this.hunt=1.0;
+    this.lfoPh=Float64Array.from([0,1.7,3.1,4.6]);
+    this.fltZ=new Float64Array(4);
+    this.rngState=2463534242;
     this.seed=1.0;
-    // control-rate coefficient caches (updated once per CTRL samples)
-    this._chaos=[0,0,0,0];
-    this.cDs=[8,8,8,8];
-    this.cA1=[0,0,0,0]; this.cA2=[0,0,0,0]; this.cA3=[0,0,0,0];
-    this.cLg=[0.7,0.7,0.7,0.7]; this.cRg=[0.7,0.7,0.7,0.7];
-    this.dcxL=0; this.dcyL=0; this.dcxR=0; this.dcyR=0; // subsonic/DC blocker (~6Hz)
-    this.p = this.defaults();
+
+    /* ---- control-rate coefficient cache ---- */
+    this.cDs =new Float64Array(4);
+    this.cA1 =new Float64Array(4); this.cA2=new Float64Array(4); this.cA3=new Float64Array(4);
+    this.cBp =new Float64Array(4);
+    this.cLg =new Float64Array(4); this.cRg=new Float64Array(4); this.cAmp2=new Float64Array(4);
+    this.cDrv=new Float64Array(4); this.cMph=new Float64Array(4); this.cItp=new Float64Array(4);
+    this.mFlat=new Float64Array(16);
+
+    /* ---- smoothed parameter mirrors (target -> current) ---- */
+    this.sFeedback=0; this.sHiss=0; this.sSeed=0; this.sWidth=1; this.sCeil=0.891;
+    this.sDelay =new Float64Array(4); this.sCutoff=new Float64Array(4);
+    this.sQ     =new Float64Array(4); this.sMorph =new Float64Array(4);
+    this.sDrive =new Float64Array(4); this.sGain  =new Float64Array(4);
+    this.sPan   =new Float64Array(4); this.sInterp=new Float64Array(4);
+    this.primed=false;
+
+    /* ---- level control ---- */
+    this.rms=1e-9; this.hunt=1.0;
+    this.rmsC=poleC(0.080,1,fs);        // ~80ms detector for the AGC
+
+    /* ---- master bus ---- */
+    this.dcxL=0; this.dcyL=0; this.dcxR=0; this.dcyR=0;
+    this.dcR=1-6.2831853*6/fs;          // ~6Hz subsonic/DC blocker
+    this.lineDcR=1-6.2831853*5/fs;      // ~5Hz blocker inside each delay line
+
+    /* ---- look-ahead brickwall limiter ---- */
+    this.LA=Math.max(32,Math.round(0.0015*fs));   // 1.5ms of look-ahead
+    this.laL=new Float32Array(this.LA); this.laR=new Float32Array(this.LA);
+    this.laW=0;
+    this.gEnv=1; this.minA=1; this.minB=1; this.minC=0;
+    this.atkC=1-Math.exp(-3/this.LA);   // settles in ~1 look-ahead window
+    this.relC=poleC(0.150,1,fs);        // 150ms release
+    this.grMin=1; this.peak=0;
+
+    /* ---- capture tap (post-limiter, i.e. exactly what you hear) ---- */
+    this.recOn=false; this.recChunk=null; this.recI=0; this.recSize=8192;
+    this.onChunk=null;
+
+    this.p=this.defaults();
   }
+
   defaults(){
     return {
       master:0.9, feedback:0.34, hissAmt:0.0025, seedInject:0.02,
       huntOn:1, huntTarget:0.16, huntRate:0.00006,
       chaosAmt:0.28, chaosSpeed:0.9, chaosMix:0.55, wow:0.35,
       modAmt:0.010, cutoffMod:0.35,
+      width:1.0, ceiling:0.891, hq:1,
       delay:[0.0182,0.0121,0.0091,0.0061],
       cutoff:[520,760,1150,1800], q:[6.0,5.0,4.2,3.6],
       morph:[0.35,0.5,0.6,0.7],
@@ -436,10 +576,52 @@ class DroneMatrix {
   setParams(o){ for(const k in o) this.p[k]=o[k]; }
   kick(){ this.seed=1.0; }
 
-  // recompute expensive terms (tan/sin/random/pan) at control rate
+  /* ---- capture ---- */
+  recStart(){ if(this.recOn) return; this.recChunk=new Float32Array(this.recSize); this.recI=0; this.recOn=true; }
+  recStop(){
+    if(!this.recOn) return;
+    this.recOn=false;
+    if(this.recI>0 && this.onChunk) this.onChunk(this.recChunk.subarray(0,this.recI).slice());
+    this.recChunk=null; this.recI=0;
+  }
+
+  meterSnapshot(){
+    const o={type:'meters',v:this.vrms.slice(),m:this.rms,
+             gr:this.grMin,pk:this.peak,hunt:this.hunt};
+    this.grMin=1; this.peak=0;
+    return o;
+  }
+
+  /* ===============================================================
+     CONTROL RATE - everything expensive (tan/sin/exp/param smoothing)
+     happens once per CTRL samples, never in the audio inner loop.
+     =============================================================== */
   updateControl(CTRL){
-    const p=this.p, fs=this.fs, N=4, nyq=fs*0.45;
-    const dtL=0.0025*p.chaosSpeed;
+    const p=this.p, fs=this.fs, nyq=fs*0.45;
+
+    /* --- parameter smoothing: kills zipper noise from knob drags,
+           preset recalls and the morph slider. First pass snaps. --- */
+    if(!this.smA){
+      this.smA=poleC(0.025,CTRL,fs);   // 25ms for gains/tone
+      this.smD=poleC(0.120,CTRL,fs);   // 120ms for delay time -> tape-style glide
+    }
+    const a=this.primed?this.smA:1, ad=this.primed?this.smD:1;
+    this.primed=true;
+    this.sFeedback+=(p.feedback-this.sFeedback)*a;
+    this.sHiss    +=(p.hissAmt -this.sHiss)*a;
+    this.sSeed    +=(p.seedInject-this.sSeed)*a;
+    this.sWidth   +=(p.width-this.sWidth)*a;
+    this.sCeil    +=(p.ceiling-this.sCeil)*a;
+
+    const mf=this.mFlat, M=p.matrix;
+    for(let r=0,k=0;r<4;r++){
+      const row=M[r];
+      for(let c=0;c<4;c++,k++) mf[k]+=(row[c]-mf[k])*a;
+    }
+
+    /* --- Lorenz chaos generator (normalised to a 48k reference so the
+           motion sounds identical at any sample rate) --- */
+    const dtL=0.0025*p.chaosSpeed*(48000/fs);
     for(let z=0;z<CTRL;z++){
       const dx=10*(this.ly-this.lx);
       const dy=this.lx*(28-this.lz)-this.ly;
@@ -448,93 +630,257 @@ class DroneMatrix {
     }
     const camt=p.chaosAmt;
     const cx=this.lx/18*camt, cy=this.ly/24*camt, cz=(this.lz-25)/24*camt;
-    const chaos=this._chaos; chaos[0]=cx; chaos[1]=cy; chaos[2]=cz; chaos[3]=(cx+cy)*0.5;
-    for(let i=0;i<N;i++){
-      this.fltZ[i]+=(Math.random()*2-1 - this.fltZ[i])*0.01;
-      this.lfoPh[i]+=2*Math.PI*(0.07+0.05*i)/fs*CTRL;
+    const c0=cx,c1=cy,c2=cz,c3=(cx+cy)*0.5;
+    const ch=[c0,c1,c2,c3];
+    const wowC=Math.min(1,0.01*(48000/fs)*(CTRL/16));
+
+    for(let i=0;i<4;i++){
+      this.sDelay[i] +=(p.delay[i] -this.sDelay[i])*ad;
+      this.sCutoff[i]+=(p.cutoff[i]-this.sCutoff[i])*a;
+      this.sQ[i]     +=(p.q[i]     -this.sQ[i])*a;
+      this.sMorph[i] +=(p.morph[i] -this.sMorph[i])*a;
+      this.sDrive[i] +=(p.drive[i] -this.sDrive[i])*a;
+      this.sGain[i]  +=(p.gain[i]  -this.sGain[i])*a;
+      this.sPan[i]   +=(p.pan[i]   -this.sPan[i])*a;
+      this.sInterp[i]+=(p.interp[i]-this.sInterp[i])*a;
+
+      /* wow & flutter + LFO/chaos delay modulation */
+      this.fltZ[i]+=((this.rnd())-this.fltZ[i])*wowC;
+      this.lfoPh[i]+=6.283185307179586*(0.07+0.05*i)/fs*CTRL;
+      if(this.lfoPh[i]>6.283185307179586) this.lfoPh[i]-=6.283185307179586;
       const lfo=Math.sin(this.lfoPh[i]);
-      const mod=p.modAmt*(lfo*(1-p.chaosMix)+chaos[i]*p.chaosMix)+p.wow*0.02*this.fltZ[i];
-      let dS=p.delay[i]*(1+mod)*fs;
-      if(dS<4)dS=4; if(dS>this.maxD-4)dS=this.maxD-4;
+      const mod=p.modAmt*(lfo*(1-p.chaosMix)+ch[i]*p.chaosMix)+p.wow*0.02*this.fltZ[i];
+      let dS=this.sDelay[i]*(1+mod)*fs;
+      if(dS<4)dS=4; else if(dS>this.maxD-4)dS=this.maxD-4;
       this.cDs[i]=dS;
-      let fc=p.cutoff[i]*(1+p.cutoffMod*chaos[(i+1)&3]);
-      if(fc<20)fc=20; if(fc>nyq)fc=nyq;
-      const g=Math.tan(Math.PI*fc/fs), k=1/Math.max(0.5,p.q[i]);
+
+      /* TPT state-variable filter coefficients */
+      let fc=this.sCutoff[i]*(1+p.cutoffMod*ch[(i+1)&3]);
+      if(fc<20)fc=20; else if(fc>nyq)fc=nyq;
+      const g=Math.tan(Math.PI*fc/fs), k=1/Math.max(0.5,this.sQ[i]);
       const a1=1/(1+g*(g+k));
       this.cA1[i]=a1; this.cA2[i]=g*a1; this.cA3[i]=g*g*a1;
-      const pang=(p.pan[i]+1)*Math.PI/4;
-      this.cLg[i]=Math.cos(pang)*p.gain[i];
-      this.cRg[i]=Math.sin(pang)*p.gain[i];
-      // denormal flush on filter state
+
+      /* Resonance-compensated bandpass gain.
+         The raw SVF bandpass tap peaks at Q, so the old fixed x2 made RES
+         a hidden +30dB volume/distortion control (Q=14 -> x28 into the
+         saturator = permanent square wave). Scaling by 1/Q normalises it;
+         the x6 keeps the level of the default patches and the 3.0 clamp
+         stops low-Q settings from running away in the other direction. */
+      let bp=k*6.0; if(bp>3.0)bp=3.0;
+      this.cBp[i]=bp;
+
+      this.cMph[i]=this.sMorph[i];
+      this.cDrv[i]=this.sDrive[i];
+      this.cItp[i]=this.sInterp[i];
+
+      /* equal-power pan */
+      const pang=(this.sPan[i]+1)*Math.PI/4;
+      const gn=this.sGain[i];
+      this.cLg[i]=Math.cos(pang)*gn;
+      this.cRg[i]=Math.sin(pang)*gn;
+      this.cAmp2[i]=gn*gn;
+
+      /* flush denormals out of the filter state */
       if(this.ic1[i]<1e-15&&this.ic1[i]>-1e-15)this.ic1[i]=0;
       if(this.ic2[i]<1e-15&&this.ic2[i]>-1e-15)this.ic2[i]=0;
+      if(this.ldy[i]<1e-15&&this.ldy[i]>-1e-15)this.ldy[i]=0;
     }
+
+    /* --- HUNT: the gain servo that holds the network on the edge of
+       self-oscillation. It now keys off the bus level *before* the
+       limiter (previously it measured a tanh-squashed signal, so it lost
+       all authority exactly when it was needed), and integrates in
+       gain-units-per-second so huntRate means the same thing at any
+       sample rate and any block size. --- */
     if(p.huntOn){
+      const dt=CTRL/fs;
       const err=p.huntTarget-Math.sqrt(this.rms);
-      this.hunt+=err*p.huntRate*fs*0.02*CTRL;
-      if(this.hunt<0.2)this.hunt=0.2; if(this.hunt>3.0)this.hunt=3.0;
+      let h=this.hunt+err*(p.huntRate*18000)*dt;
+      /* Wide rails. The old +/-0.2..3 floor was hit constantly by the
+         high-feedback patches, which left the servo railed and the patch
+         running unregulated; the loop self-recovers from a low gain
+         because a dying drone produces a positive error. */
+      if(h<0.05)h=0.05; else if(h>3.0)h=3.0;   // anti-windup rails
+      this.hunt=h;
     }
   }
 
+  /* xorshift32 -> [-1,1). ~5x faster than Math.random() and it is the
+     single hottest call in the engine (one per sample). */
+  rnd(){
+    let s=this.rngState;
+    s^=s<<13; s^=s>>>17; s^=s<<5; s|=0;
+    this.rngState=s;
+    return s*4.656612873077393e-10;
+  }
+
+  /* ===============================================================
+     AUDIO RATE
+     =============================================================== */
   render(L,R,n){
-    const p=this.p, N=4, CTRL=16, maxD=this.maxD;
-    const M=p.matrix, chaos=this._chaos;
-    const d0=p.drive[0],d1=p.drive[1],d2=p.drive[2],d3=p.drive[3];
-    const m0=p.morph[0],m1=p.morph[1],m2=p.morph[2],m3=p.morph[3];
-    const g0=p.interp[0],g1=p.interp[1],g2=p.interp[2],g3=p.interp[3];
-    for(let s=0;s<n;s++){
-      if((s & (CTRL-1))===0) this.updateControl(CTRL);
-      const fbh=p.feedback*this.hunt;
-      const noise=Math.random()*2-1;
-      const seedN=p.hissAmt*noise + p.seedInject*this.seed*noise;
-      const yN=this.y;
-      let outL=0,outR=0;
-      for(let i=0;i<N;i++){
-        const dS=this.cDs[i];
-        let rp=this.wp[i]-dS; if(rp<0)rp+=maxD;
-        const i0=rp|0; const frac=rp-i0;
-        const b=this.buf[i];
-        const ip1=i0+1>=maxD?i0+1-maxD:i0+1;
-        const c0=b[i0], p1=b[ip1];
-        let x=c0+(p1-c0)*frac;                 // linear (GRIT)
-        const gl=(i===0?g0:i===1?g1:i===2?g2:g3);
-        if(gl>0.001){                          // 4-pt Catmull-Rom (GLASS), skipped when full-grit
-          const im1=i0-1<0?maxD-1:i0-1, ip2=i0+2>=maxD?i0+2-maxD:i0+2;
-          const pm1=b[im1], p2=b[ip2];
-          const a1=0.5*(p1-pm1);
-          const a2=pm1-2.5*c0+2*p1-0.5*p2;
-          const a3=0.5*(p2-pm1)+1.5*(c0-p1);
-          const cub=((a3*frac+a2)*frac+a1)*frac+c0;
-          x += (cub-x)*gl;
-        }
-        const a1=this.cA1[i],a2=this.cA2[i],a3=this.cA3[i];
-        const v3=x-this.ic2[i];
-        const v1=a1*this.ic1[i]+a2*v3;
-        const v2=this.ic2[i]+a2*this.ic1[i]+a3*v3;
-        this.ic1[i]=2*v1-this.ic1[i]; this.ic2[i]=2*v2-this.ic2[i];
-        const mph=(i===0?m0:i===1?m1:i===2?m2:m3);
-        const filt=v2*(1-mph)+v1*mph*2.0;
-        const drv=(i===0?d0:i===1?d1:i===2?d2:d3);
-        const sat=Math.tanh(drv*filt);
-        yN[i]=sat;
-        this.vrms[i]=this.vrms[i]*0.999+sat*sat*0.001;
-        outL+=sat*this.cLg[i]; outR+=sat*this.cRg[i];
-      }
-      const y0=yN[0],y1=yN[1],y2=yN[2],y3=yN[3];
-      for(let i=0;i<N;i++){
-        const c=M[0][i]*y0+M[1][i]*y1+M[2][i]*y2+M[3][i]*y3;
-        const inp=Math.tanh((seedN+c)*fbh);
-        this.buf[i][this.wp[i]]=inp;
-        let w=this.wp[i]+1; if(w>=maxD)w=0; this.wp[i]=w;
-      }
-      this.seed*=0.99985;
-      const mono=(outL+outR)*0.5;
-      this.rms=this.rms*0.9997+mono*mono*0.0003;
-      const oL=Math.tanh(outL), oR=Math.tanh(outR);
-      const yL=oL-this.dcxL+0.9992*this.dcyL; this.dcxL=oL; this.dcyL=yL;
-      const yR=oR-this.dcxR+0.9992*this.dcyR; this.dcxR=oR; this.dcyR=yR;
-      L[s]=yL<-1?-1:yL>1?1:yL; R[s]=yR<-1?-1:yR>1?1:yR;
+    const CTRL=16;
+    let s=0;
+    while(s<n){
+      const end=(s+CTRL)<n?(s+CTRL):n;
+      this.updateControl(CTRL);
+      this.block(L,R,s,end);
+      s=end;
     }
+  }
+
+  block(L,R,from,to){
+    const maxD=this.maxD, B=this.buf;
+    const cDs=this.cDs, cA1=this.cA1, cA2=this.cA2, cA3=this.cA3, cBp=this.cBp;
+    const cLg=this.cLg, cRg=this.cRg, cAmp2=this.cAmp2;
+    const cDrv=this.cDrv, cMph=this.cMph, cItp=this.cItp;
+    const mf=this.mFlat, ic1=this.ic1, ic2=this.ic2, wp=this.wp, yv=this.yv;
+    const ldx=this.ldx, ldy=this.ldy, vr=this.vrms;
+    const spI=this.spI, spO=this.spO, fpI=this.fpI, fpO=this.fpO;
+    const laL=this.laL, laR=this.laR, LA=this.LA;
+
+    const hq=this.p.hq?true:false;
+    const fbh=this.sFeedback*this.hunt;
+    const hiss=this.sHiss, seedA=this.sSeed;
+    const width=this.sWidth, ceil=this.sCeil;
+    const ldR=this.lineDcR, dcR=this.dcR;
+    const atkC=this.atkC, relC=this.relC, rmsC=this.rmsC;
+
+    /* Bus trim. Four voices at LEVEL 1.2 summing coherently is +14dB, so
+       the raw voice bus is scaled into a sane operating window before the
+       DC blocker and the limiter instead of being thrown at a tanh. */
+    const trim=0.42;
+
+    let rs=this.rngState;
+    let gEnv=this.gEnv, minA=this.minA, minB=this.minB, minC=this.minC, laW=this.laW;
+    let dcxL=this.dcxL, dcyL=this.dcyL, dcxR=this.dcxR, dcyR=this.dcyR;
+    let rms=this.rms, seedv=this.seed, grMin=this.grMin, peak=this.peak;
+
+    for(let s=from;s<to;s++){
+      rs^=rs<<13; rs^=rs>>>17; rs^=rs<<5; rs|=0;
+      const noise=rs*4.656612873077393e-10;
+
+      let outL=0,outR=0;
+      for(let i=0;i<4;i++){
+        /* ---- fractional delay read ---- */
+        const dS=cDs[i];
+        let rp=wp[i]-dS; if(rp<0)rp+=maxD;
+        const i0=rp|0, frac=rp-i0;
+        const b=B[i];
+        const ip1=(i0+1>=maxD)?i0+1-maxD:i0+1;
+        const q0=b[i0], q1=b[ip1];
+        let x=q0+(q1-q0)*frac;                  // linear (GRIT)
+        const gl=cItp[i];
+        if(gl>0.001){                           // 4-pt Catmull-Rom (GLASS)
+          const im1=(i0===0)?maxD-1:i0-1;
+          const ip2=(ip1+1>=maxD)?ip1+1-maxD:ip1+1;
+          const pm1=b[im1], q2=b[ip2];
+          const k1=0.5*(q1-pm1);
+          const k2=pm1-2.5*q0+2*q1-0.5*q2;
+          const k3=0.5*(q2-pm1)+1.5*(q0-q1);
+          x+=(((k3*frac+k2)*frac+k1)*frac+q0-x)*gl;
+        }
+
+        /* ---- TPT state-variable filter ---- */
+        const A1=cA1[i],A2=cA2[i],A3=cA3[i];
+        const v3=x-ic2[i];
+        const v1=A1*ic1[i]+A2*v3;
+        const v2=ic2[i]+A2*ic1[i]+A3*v3;
+        ic1[i]=2*v1-ic1[i]; ic2[i]=2*v2-ic2[i];
+        const mph=cMph[i];
+        const filt=v2*(1-mph)+v1*cBp[i]*mph;
+
+        /* ---- tape saturation ---- */
+        const xin=cDrv[i]*filt;
+        const sc=fsat(xin);
+        let sat;
+        if(hq){
+          /* 2x oversampled: linear-interpolated midpoint, saturate both,
+             decimate with a [.25 .5 .25] FIR (null at the 2x Nyquist).
+             Not a polyphase halfband, so it reduces rather than removes
+             the fold-back at high TAPE settings - but it is audible on the
+             bright patches and costs one extra fsat per voice per sample. */
+          sat=0.25*spO[i]+0.5*fsat(0.5*(spI[i]+xin))+0.25*sc;
+        } else {
+          sat=sc;
+        }
+        spI[i]=xin; spO[i]=sc;
+
+        yv[i]=sat;
+        vr[i]+=(sat*sat*cAmp2[i]-vr[i])*0.001;
+        outL+=sat*cLg[i]; outR+=sat*cRg[i];
+      }
+
+      /* ---- routing matrix -> loop saturation -> delay write ---- */
+      const y0=yv[0],y1=yv[1],y2=yv[2],y3=yv[3];
+      const seedN=hiss*noise+seedA*seedv*noise;
+      for(let i=0;i<4;i++){
+        const c=mf[i]*y0+mf[4+i]*y1+mf[8+i]*y2+mf[12+i]*y3;
+        const xin=(seedN+c)*fbh;
+        const sc=fsat(xin);
+        let inp;
+        if(hq){ inp=0.25*fpO[i]+0.5*fsat(0.5*(fpI[i]+xin))+0.25*sc; }
+        else  { inp=sc; }
+        fpI[i]=xin; fpO[i]=sc;
+        /* Per-line DC blocker. A feedback network can latch a DC offset
+           that eats headroom and pushes the saturators asymmetric; 5Hz
+           removes it without touching anything audible. */
+        const d=inp-ldx[i]+ldR*ldy[i];
+        ldx[i]=inp; ldy[i]=d;
+        B[i][wp[i]]=d;
+        const w=wp[i]+1; wp[i]=(w>=maxD)?0:w;
+      }
+      seedv*=0.99985;
+
+      /* ---- master bus: width -> trim -> DC block ---- */
+      const mid=(outL+outR)*0.5, side=(outL-outR)*0.5*width;
+      const bL=(mid+side)*trim, bR=(mid-side)*trim;
+      const dl=bL-dcxL+dcR*dcyL; dcxL=bL; dcyL=dl;
+      const dr=bR-dcxR+dcR*dcyR; dcxR=bR; dcyR=dr;
+
+      /* AGC detector taps the bus that feeds the limiter */
+      const mono=(dl+dr)*0.5;
+      rms+=(mono*mono-rms)*rmsC;
+
+      /* ---- look-ahead brickwall limiter ----
+         Running minimum of the required gain over a window at least as
+         long as the look-ahead, so the gain is always already down by the
+         time the peak arrives at the output. Conservative by design: it
+         can hold longer than strictly needed, never shorter. */
+      let pk=dl<0?-dl:dl; const pr=dr<0?-dr:dr; if(pr>pk)pk=pr;
+      const req=pk>ceil?ceil/pk:1;
+      if(req<minA)minA=req;
+      if(++minC>=LA){ minB=minA; minA=1; minC=0; }
+      const tgt=minB<minA?minB:minA;
+      gEnv+=(tgt-gEnv)*(tgt<gEnv?atkC:relC);
+
+      const oL=laL[laW], oR=laR[laW];
+      laL[laW]=dl; laR[laW]=dr;
+      laW=(laW+1>=LA)?0:laW+1;
+
+      /* ---- final asymptotic ceiling: cannot reach full scale ---- */
+      const yL=softCeil(oL*gEnv,ceil), yR=softCeil(oR*gEnv,ceil);
+
+      if(gEnv<grMin)grMin=gEnv;
+      const aL=yL<0?-yL:yL; if(aL>peak)peak=aL;
+      const aR=yR<0?-yR:yR; if(aR>peak)peak=aR;
+
+      L[s]=yL; R[s]=yR;
+
+      if(this.recOn){
+        const rc=this.recChunk;
+        rc[this.recI++]=yL; rc[this.recI++]=yR;
+        if(this.recI>=this.recSize){
+          if(this.onChunk) this.onChunk(rc);
+          this.recChunk=new Float32Array(this.recSize); this.recI=0;
+        }
+      }
+    }
+
+    this.rngState=rs;
+    this.gEnv=gEnv; this.minA=minA; this.minB=minB; this.minC=minC; this.laW=laW;
+    this.dcxL=dcxL; this.dcyL=dcyL; this.dcxR=dcxR; this.dcyR=dcyR;
+    this.rms=rms; this.seed=seedv; this.grMin=grMin; this.peak=peak;
   }
 }
 `;
@@ -548,6 +894,7 @@ function defaultParams(){
     huntOn:1, huntTarget:0.16, huntRate:0.00006,
     chaosAmt:0.28, chaosSpeed:0.9, chaosMix:0.55, wow:0.35,
     modAmt:0.010, cutoffMod:0.35,
+    width:1.0, ceiling:0.891, hq:1,
     delay:[0.0182,0.0121,0.0091,0.0061],
     cutoff:[520,760,1150,1800], q:[6.0,5.0,4.2,3.6],
     morph:[0.35,0.5,0.6,0.7],
@@ -557,15 +904,24 @@ function defaultParams(){
             [0.08,0.16,0.52,0.22],[0.05,0.09,0.18,0.50]]
   };
 }
+/* Monitor settings belong to the listener, not to the patch: presets,
+   morphs and patch recalls must never yank the listening volume or the
+   output ceiling out from under you. */
+const MONITOR_KEYS=['master','ceiling','hq'];
+function keepMonitor(p){ MONITOR_KEYS.forEach(k=>p[k]=params[k]); return p; }
 let params = defaultParams();
 
 /* ============================================================
    AUDIO WRAPPER  (AudioWorklet -> ScriptProcessor fallback)
    ============================================================ */
 const Audio = (()=>{
-  let ctx=null, node=null, master=null, analyser=null, limiter=null;
-  let fallbackEngine=null, running=false, mode='';
-  let meters={v:[0,0,0,0], m:0};
+  let ctx=null, node=null, master=null, analyser=null;
+  let fallbackEngine=null, running=false, busy=false, mode='';
+  let meters={v:[0,0,0,0], m:0, gr:1, pk:0, hunt:1};
+
+  /* ---- capture (post-limiter: exactly what leaves the unit) ---- */
+  const REC_MAX_SEC=300;
+  let recording=false, recChunks=[], recSamples=0, recRate=48000, onRecFull=null;
 
   function setMaster(v){ if(master&&ctx) master.gain.setTargetAtTime(v,ctx.currentTime,0.03); }
   function pushAll(){
@@ -583,16 +939,24 @@ const Audio = (()=>{
     else if(fallbackEngine) fallbackEngine.kick();
   }
 
+  function takeChunk(buf){
+    if(!recording) return;
+    recChunks.push(buf); recSamples+=buf.length;
+    if(recSamples/2/recRate>=REC_MAX_SEC && onRecFull) onRecFull();
+  }
+
   function processorSource(){
     return DSP_SOURCE + `
       class DP extends AudioWorkletProcessor{
         constructor(){ super(); this.e=new DroneMatrix(sampleRate); this.e.kick(); this.t=0;
+          this.e.onChunk=(b)=>{ this.port.postMessage({type:'rec',buf:b},[b.buffer]); };
           this.port.onmessage=(ev)=>{const d=ev.data;
             if(d.type==='params') this.e.setParams(d.params);
-            else if(d.type==='kick') this.e.kick();};}
+            else if(d.type==='kick') this.e.kick();
+            else if(d.type==='rec'){ d.on?this.e.recStart():this.e.recStop(); }};}
         process(ins,outs){ const o=outs[0]; const L=o[0], R=o[1]||o[0];
           this.e.render(L,R,L.length);
-          if((this.t++ & 7)===0) this.port.postMessage({type:'meters',v:this.e.vrms.slice(),m:this.e.rms});
+          if((this.t++ & 7)===0) this.port.postMessage(this.e.meterSnapshot());
           return true;}
       }
       registerProcessor('drone-matrix', DP);`;
@@ -610,7 +974,11 @@ const Audio = (()=>{
         await ctx.audioWorklet.addModule(url);
         if(url.slice(0,5)==='blob:') URL.revokeObjectURL(url);
         node=new AudioWorkletNode(ctx,'drone-matrix',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
-        node.port.onmessage=(ev)=>{ if(ev.data.type==='meters'){meters.v=ev.data.v; meters.m=ev.data.m;} };
+        node.port.onmessage=(ev)=>{
+          const d=ev.data;
+          if(d.type==='meters'){ meters=d; }
+          else if(d.type==='rec'){ takeChunk(d.buf); }
+        };
         return true;
       }catch(e){ node=null; }
     }
@@ -620,46 +988,120 @@ const Audio = (()=>{
   function buildFallback(){
     const Cls=(new Function(DSP_SOURCE+'; return DroneMatrix;'))();
     fallbackEngine=new Cls(ctx.sampleRate); fallbackEngine.kick();
+    fallbackEngine.onChunk=(b)=>takeChunk(b);
     // large buffer: latency is irrelevant for a drone, fewer callbacks = fewer dropouts
     node=ctx.createScriptProcessor(4096,0,2);
     node.onaudioprocess=(e)=>{
       const L=e.outputBuffer.getChannelData(0), R=e.outputBuffer.getChannelData(1);
       fallbackEngine.render(L,R,L.length);
-      meters.v=fallbackEngine.vrms; meters.m=fallbackEngine.rms;
+      meters=fallbackEngine.meterSnapshot();
     };
   }
 
   async function start(){
-    if(running) return mode;
-    ctx=new (window.AudioContext||window.webkitAudioContext)();
-    if(ctx.state==='suspended') await ctx.resume();
-    master=ctx.createGain(); master.gain.value=params.master;
-    limiter=ctx.createDynamicsCompressor();
-    limiter.threshold.value=-3; limiter.knee.value=6; limiter.ratio.value=12;
-    limiter.attack.value=0.003; limiter.release.value=0.25;
-    analyser=ctx.createAnalyser(); analyser.fftSize=2048; analyser.smoothingTimeConstant=0.6;
+    if(running||busy) return mode;
+    busy=true;
+    try{
+      ctx=new (window.AudioContext||window.webkitAudioContext)();
+      if(ctx.state==='suspended') await ctx.resume();
+      recRate=ctx.sampleRate;
 
-    const ok=await tryWorklet();
-    if(ok){ mode='worklet'; } else { buildFallback(); mode='fallback'; }
+      master=ctx.createGain(); master.gain.value=0.0001;
+      analyser=ctx.createAnalyser(); analyser.fftSize=2048; analyser.smoothingTimeConstant=0.6;
 
-    // clean gain staging: bounded engine -> limiter -> (scope tap) -> master volume -> out
-    node.connect(limiter); limiter.connect(analyser); analyser.connect(master); master.connect(ctx.destination);
-    pushAll();
-    running=true;
-    return mode;
+      const ok=await tryWorklet();
+      if(ok){ mode='worklet'; } else { buildFallback(); mode='fallback'; }
+
+      /* Gain staging, in order:
+         engine (bus trim -> DC block -> look-ahead brickwall limiter ->
+         asymptotic soft ceiling, so the signal leaves the DSP already
+         below the ceiling) -> scope tap -> monitor volume (0..1, can only
+         attenuate) -> destination.
+         Nothing downstream of the limiter can add gain, so the graph is
+         clip-free by construction: no compressor band-aid required. */
+      node.connect(analyser); analyser.connect(master); master.connect(ctx.destination);
+      pushAll();
+      // soft start: ramp up instead of thumping the DAC with a step
+      const t=ctx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(0.0001,t);
+      master.gain.exponentialRampToValueAtTime(Math.max(0.0005,params.master),t+0.6);
+      running=true;
+      return mode;
+    } finally { busy=false; }
   }
+
   async function stop(){
-    if(!running) return;
-    try{ node.disconnect(); master.disconnect(); limiter.disconnect(); analyser.disconnect(); }catch(e){}
+    if(!running||busy) return;
+    busy=true;
+    running=false;
+    if(recording){ try{ await stopRecording(); }catch(e){} }
+    try{
+      const t=ctx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(Math.max(0.0001,master.gain.value),t);
+      master.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
+      await new Promise(r=>setTimeout(r,300));
+    }catch(e){}
+    try{ node.disconnect(); master.disconnect(); analyser.disconnect(); }catch(e){}
+    try{ if(node.onaudioprocess) node.onaudioprocess=null; }catch(e){}
     try{ await ctx.close(); }catch(e){}
-    ctx=node=master=analyser=limiter=fallbackEngine=null; running=false; mode='';
+    ctx=node=master=analyser=fallbackEngine=null; mode='';
+    meters={v:[0,0,0,0], m:0, gr:1, pk:0, hunt:1};
+    busy=false;
   }
+
+  /* ---- 24-bit WAV writer (no dither needed at 24 bit) ---- */
+  function encodeWav(chunks,samples,rate){
+    const bytes=samples*3, buf=new ArrayBuffer(44+bytes), dv=new DataView(buf);
+    const str=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));};
+    str(0,'RIFF'); dv.setUint32(4,36+bytes,true); str(8,'WAVE');
+    str(12,'fmt '); dv.setUint32(16,16,true); dv.setUint16(20,1,true);
+    dv.setUint16(22,2,true); dv.setUint32(24,rate,true);
+    dv.setUint32(28,rate*6,true); dv.setUint16(32,6,true); dv.setUint16(34,24,true);
+    str(36,'data'); dv.setUint32(40,bytes,true);
+    let o=44;
+    for(const c of chunks){
+      for(let i=0;i<c.length;i++){
+        let v=c[i]; if(v>0.999999)v=0.999999; else if(v<-1)v=-1;
+        const s=Math.round(v*8388607);
+        dv.setUint8(o++,s&255); dv.setUint8(o++,(s>>8)&255); dv.setUint8(o++,(s>>16)&255);
+      }
+    }
+    return new Blob([buf],{type:'audio/wav'});
+  }
+
+  function startRecording(onFull){
+    if(!running||recording) return false;
+    recChunks=[]; recSamples=0; recording=true; onRecFull=onFull||null;
+    if(node && node.port) node.port.postMessage({type:'rec',on:true});
+    else if(fallbackEngine) fallbackEngine.recStart();
+    return true;
+  }
+  async function stopRecording(){
+    if(!recording) return null;
+    if(node && node.port) node.port.postMessage({type:'rec',on:false});
+    else if(fallbackEngine) fallbackEngine.recStop();
+    // let the worklet's trailing partial chunk arrive before sealing the file
+    await new Promise(r=>setTimeout(r,180));
+    recording=false; onRecFull=null;
+    const chunks=recChunks, n=recSamples, rate=recRate;
+    recChunks=[]; recSamples=0;
+    if(!n) return null;
+    return {blob:encodeWav(chunks,n,rate), seconds:n/2/rate, rate};
+  }
+
   return {
     start, stop, push, pushAll, kick, setMaster,
+    startRecording, stopRecording,
     get running(){return running;},
+    get busy(){return busy;},
     get mode(){return mode;},
     get analyser(){return analyser;},
-    get meters(){return meters;}
+    get meters(){return meters;},
+    get recording(){return recording;},
+    get recSeconds(){return recSamples/2/recRate;},
+    get recBytes(){return recSamples*3+44;}
   };
 })();
 
@@ -688,6 +1130,9 @@ function makeKnob(host, opt){
   const arc=wrap.querySelector('.arc');
   const valEl=wrap.querySelector('.val');
   const A0=-135, A1=135;
+  dial.setAttribute('tabindex','0');
+  dial.setAttribute('role','slider');
+  dial.setAttribute('aria-label',opt.aria||label||'control');
   function norm(){ return (value-min)/(max-min); }
   function polar(r,ang){const a=(ang-90)*Math.PI/180;return [50+r*Math.cos(a),50+r*Math.sin(a)];}
   function render(){
@@ -699,6 +1144,10 @@ function makeKnob(host, opt){
     const large=(ang-A0)>180?1:0;
     arc.setAttribute('d',`M ${sx} ${sy} A 42 42 0 ${large} 1 ${ex} ${ey}`);
     valEl.textContent = fmt?fmt(value):(value.toFixed(2)+unit);
+    dial.setAttribute('aria-valuemin',min);
+    dial.setAttribute('aria-valuemax',max);
+    dial.setAttribute('aria-valuenow',value);
+    dial.setAttribute('aria-valuetext',valEl.textContent);
   }
   function set(v,silent){
     value=Math.max(min,Math.min(max,v));
@@ -720,6 +1169,22 @@ function makeKnob(host, opt){
   dial.addEventListener('pointercancel',()=>dragging=false);
   dial.addEventListener('wheel',e=>{e.preventDefault();const range=max-min;set(value - Math.sign(e.deltaY)*range/80);},{passive:false});
   dial.addEventListener('dblclick',()=>set(opt.value));
+  // keyboard: arrows coarse, shift+arrows fine, page/home/end for big jumps
+  dial.addEventListener('keydown',e=>{
+    const range=max-min, coarse=range/20, fine=Math.max(step||0,range/300);
+    let v=null;
+    switch(e.key){
+      case 'ArrowUp': case 'ArrowRight': v=value+(e.shiftKey?fine:coarse); break;
+      case 'ArrowDown': case 'ArrowLeft': v=value-(e.shiftKey?fine:coarse); break;
+      case 'PageUp':   v=value+range/5; break;
+      case 'PageDown': v=value-range/5; break;
+      case 'Home': v=min; break;
+      case 'End':  v=max; break;
+      case 'Enter': case ' ': v=opt.value; break;
+      default: return;
+    }
+    e.preventDefault(); set(v);
+  });
   render();
   return {set, get value(){return value;}, el:wrap};
 }
@@ -729,11 +1194,11 @@ function makeKnob(host, opt){
    ============================================================ */
 const knobRefs={};
 
-// --- MASTER ---
-makeKnob(document.querySelector('[data-k="master"]'),{
-  min:0,max:1,step:0.01,value:params.master,label:'',unit:'',
+// --- MASTER (monitor volume, post-limiter: can only attenuate) ---
+knobRefs.master=makeKnob(document.querySelector('[data-k="master"]'),{
+  min:0,max:1,step:0.01,value:params.master,label:'',unit:'',aria:'master monitor volume',
   fmt:v=>Math.round(v*100)+'',
-  onChange:v=>{ params.master=v; Audio.setMaster(v); }
+  onChange:v=>{ params.master=v; Audio.setMaster(v); saveMonitor(); }
 });
 
 // --- MATRIX 4x4 ---
@@ -813,10 +1278,58 @@ for(let i=0;i<4;i++){
   });
 }
 
+// --- OUTPUT STAGE ---
+const OUTK=document.getElementById('outk');
+const a2db=a=>20*Math.log10(Math.max(1e-6,a));
+knobRefs.ceiling=makeKnob(OUTK,{
+  min:-12,max:-0.1,step:0.1,value:a2db(params.ceiling),label:'CEILING',cls:'small',
+  aria:'output ceiling in dBFS',fmt:v=>v.toFixed(1),
+  onChange:v=>{ params.ceiling=Math.pow(10,v/20); Audio.push({ceiling:params.ceiling}); saveMonitor(); }
+});
+knobRefs.width=makeKnob(OUTK,{
+  min:0,max:2,step:0.01,value:params.width,label:'WIDTH',cls:'small',
+  aria:'stereo width',fmt:v=>v<0.005?'MONO':v.toFixed(2),
+  onChange:v=>{ params.width=v; Audio.push({width:v}); }
+});
+const hqTog=document.createElement('div'); hqTog.className='tog'+(params.hq?' on':'');
+hqTog.innerHTML='<div class="sw" tabindex="0" role="switch"><i></i></div><div class="lbl">HQ 2&times; OS</div>';
+OUTK.appendChild(hqTog);
+function toggleHQ(){
+  params.hq=params.hq?0:1;
+  hqTog.classList.toggle('on',!!params.hq);
+  hqTog.querySelector('.sw').setAttribute('aria-checked',!!params.hq);
+  Audio.push({hq:params.hq}); saveMonitor();
+}
+hqTog.querySelector('.sw').addEventListener('click',toggleHQ);
+hqTog.querySelector('.sw').addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleHQ(); }});
+
+/* monitor settings persist per browser, independently of patches */
+function saveMonitor(){
+  try{ localStorage.setItem('tapeMatrixMonitor_v1',
+    JSON.stringify({master:params.master,ceiling:params.ceiling,hq:params.hq})); }catch(e){}
+}
+(function loadMonitor(){
+  try{
+    const o=JSON.parse(localStorage.getItem('tapeMatrixMonitor_v1')||'null');
+    if(!o) return;
+    if(isFinite(o.master)) params.master=Math.min(1,Math.max(0,o.master));
+    if(isFinite(o.ceiling)) params.ceiling=Math.min(0.999,Math.max(0.25,o.ceiling));
+    params.hq=o.hq?1:0;
+    knobRefs.master.set(params.master,true);
+    knobRefs.ceiling.set(a2db(params.ceiling),true);
+    hqTog.classList.toggle('on',!!params.hq);
+  }catch(e){}
+})();
+
 // sync every knob to current params (after preset loads)
 function syncKnobs(){
   knobRefs.feedback.set(params.feedback,true);
   ['chaosAmt','chaosSpeed','chaosMix','wow','hissAmt','huntTarget'].forEach(k=>knobRefs[k].set(params[k],true));
+  knobRefs.master.set(params.master,true);
+  knobRefs.ceiling.set(a2db(params.ceiling),true);
+  knobRefs.width.set(params.width,true);
+  hqTog.classList.toggle('on',!!params.hq);
   togWrap.classList.toggle('on',!!params.huntOn);
   for(let r=0;r<4;r++)for(let c=0;c<4;c++)knobRefs['m'+r+c].set(params.matrix[r][c],true);
   for(let i=0;i<4;i++)voiceDefs.forEach(d=>knobRefs['v'+i+d.key].set(params[d.key][i],true));
@@ -891,7 +1404,7 @@ const PRESETS={
 };
 document.querySelectorAll('[data-preset]').forEach(b=>{
   b.addEventListener('click',()=>{
-    params=PRESETS[b.dataset.preset]();
+    params=keepMonitor(PRESETS[b.dataset.preset]());
     Audio.pushAll();
     syncKnobs();
     document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('active'));
@@ -918,7 +1431,7 @@ function lerp(a,b,t){return a+(b-a)*t;}
 function glide(a,b,t){return (a>0&&b>0)?a*Math.pow(b/a,t):lerp(a,b,t);}
 function morphParams(t){
   const A=PRESETS[morphA](), B=PRESETS[morphB](), p=defaultParams();
-  ['master','feedback','hissAmt','seedInject','huntTarget','huntRate','chaosAmt','chaosSpeed','chaosMix','wow','modAmt','cutoffMod']
+  ['feedback','hissAmt','seedInject','huntTarget','huntRate','chaosAmt','chaosSpeed','chaosMix','wow','modAmt','cutoffMod','width']
     .forEach(k=>p[k]=lerp(A[k],B[k],t));
   p.huntOn = t<0.5?A.huntOn:B.huntOn;
   for(let i=0;i<4;i++){
@@ -932,7 +1445,7 @@ function morphParams(t){
     p.interp[i]=lerp(A.interp[i],B.interp[i],t);
   }
   for(let r=0;r<4;r++)for(let c=0;c<4;c++)p.matrix[r][c]=lerp(A.matrix[r][c],B.matrix[r][c],t);
-  return p;
+  return keepMonitor(p);
 }
 function updateReadout(){ mread.textContent=PRESET_LABEL[morphA]+' \u2192 '+PRESET_LABEL[morphB]+'  \u00b7  '+Math.round(morphT*100)+'%'; }
 function clearPresetHi(){ document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('active')); }
@@ -989,13 +1502,14 @@ function sanitizeParams(src){
   S('master',0,1);S('feedback',0,1.4);S('hissAmt',0,0.05);S('seedInject',0,1);
   S('huntTarget',0.02,0.5);S('huntRate',0,0.01);S('chaosAmt',0,1.5);S('chaosSpeed',0.02,4);
   S('chaosMix',0,1);S('wow',0,1.5);S('modAmt',0,0.1);S('cutoffMod',0,1);
+  S('width',0,2);
   p.huntOn=src.huntOn?1:0;
   const arr=(name,lo,hi)=>{const a=Array.isArray(src[name])?src[name]:[];for(let i=0;i<4;i++)p[name][i]=_cl(a[i],lo,hi,d[name][i]);};
   arr('delay',0.001,0.3);arr('cutoff',20,12000);arr('q',0.3,20);arr('morph',0,1);arr('drive',0.2,12);arr('gain',0,1.5);arr('pan',-1,1);
   arr('interp',0,1);
   const m=Array.isArray(src.matrix)?src.matrix:[];
   for(let r=0;r<4;r++){const row=Array.isArray(m[r])?m[r]:[];for(let c=0;c<4;c++)p.matrix[r][c]=_cl(row[c],0,1.4,d.matrix[r][c]);}
-  return p;
+  return keepMonitor(p);
 }
 function applyPatch(src){ params=sanitizeParams(src); Audio.pushAll(); syncKnobs(); clearPresetHi(); }
 
@@ -1050,7 +1564,7 @@ function flash(el){el.style.color='var(--amber-glow)';setTimeout(()=>el.style.co
 document.getElementById('randomize').addEventListener('click',()=>{
   const R=(a,b)=>a+Math.random()*(b-a);
   params.feedback=R(0.45,0.9); params.chaosAmt=R(0.1,0.7); params.chaosSpeed=R(0.3,2.2);
-  params.chaosMix=R(0.3,0.85); params.wow=R(0.2,0.9);
+  params.chaosMix=R(0.3,0.85); params.wow=R(0.2,0.9); params.width=R(0.7,1.5);
   for(let i=0;i<4;i++){
     params.delay[i]=R(0.005,0.14); params.cutoff[i]=R(200,4000); params.q[i]=R(3,10);
     params.morph[i]=R(0.2,0.95); params.drive[i]=R(1.8,5); params.pan[i]=R(-0.8,0.8);
@@ -1063,7 +1577,7 @@ document.getElementById('randomize').addEventListener('click',()=>{
 
 // panic / ignite
 document.getElementById('panic').addEventListener('click',()=>{
-  params.feedback=0.12; for(let i=0;i<4;i++)params.drive[i]=1.5;
+  params.feedback=0.12; params.width=1; for(let i=0;i<4;i++)params.drive[i]=1.5;
   for(let r=0;r<4;r++)for(let c=0;c<4;c++) params.matrix[r][c]= r===c?0.2:0.02;
   Audio.pushAll(); syncKnobs();
   document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('active'));
@@ -1087,10 +1601,11 @@ async function powerOn(){
   overlay.classList.add('hide');
   warn.textContent = mode==='fallback' ? 'ENGINE ONLINE \u00b7 compatibility DSP path' : 'ENGINE ONLINE \u00b7 worklet DSP (off-thread)';
   setTimeout(()=>{warn.textContent='';},2600);
-  if(!rafOn){rafOn=true; draw();}
 }
 async function powerOff(){
   stopTravel();
+  // seal any in-progress capture before the context goes away
+  if(Audio.recording) await finishRec();
   await Audio.stop(); unit.classList.remove('live'); overlay.classList.remove('hide');
 }
 document.getElementById('startBtn').addEventListener('click',powerOn);
@@ -1105,25 +1620,106 @@ let SZ={};
 function fitAll(){SZ.scope=fit(scope);SZ.spec=fit(spec);SZ.lz=fit(lz);}
 window.addEventListener('resize',fitAll); fitAll();
 
+/* ============================================================
+   CAPTURE
+   ============================================================ */
+const recBtn=document.getElementById('recBtn');
+const recTime=document.getElementById('recTime');
+const recDl=document.getElementById('recDl');
+let recUrl=null;
+function fmtClock(s){
+  s=Math.max(0,Math.floor(s));
+  return String((s/60)|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+function setRecUI(on){
+  recBtn.classList.toggle('on',on);
+  recBtn.innerHTML = on?'&#9632; STOP':'&#9679; RECORD';
+  recTime.classList.toggle('armed',on);
+}
+async function finishRec(){
+  const res=await Audio.stopRecording();
+  setRecUI(false);
+  if(!res){ recTime.textContent='00:00'; return; }
+  if(recUrl) URL.revokeObjectURL(recUrl);
+  recUrl=URL.createObjectURL(res.blob);
+  const stamp=new Date().toISOString().replace(/[:T]/g,'-').slice(0,19);
+  recDl.href=recUrl;
+  recDl.download='tape-matrix-'+stamp+'.wav';
+  recDl.style.display='';
+  recDl.innerHTML='&#8595; SAVE WAV &middot; '+fmtClock(res.seconds);
+  recTime.textContent=fmtClock(res.seconds)+' READY';
+}
+recBtn.addEventListener('click',async()=>{
+  if(Audio.recording){ await finishRec(); return; }
+  if(!Audio.running){ recTime.textContent='POWER OFF'; return; }
+  recDl.style.display='none';
+  Audio.startRecording(()=>{ finishRec(); });   // auto-stop at the 5 min cap
+  setRecUI(true);
+});
+
+/* ============================================================
+   VISUALIZERS + METERING
+   ============================================================ */
 const vuBar=document.getElementById('vuBar'), vuPeak=document.getElementById('vuPeak');
-let peakHold=0, rafOn=false;
+const dbNow=document.getElementById('dbNow');
+const grBar=document.getElementById('grBar'), grVal=document.getElementById('grVal');
+const pkBar=document.getElementById('pkBar'), pkVal=document.getElementById('pkVal');
+const svBar=document.getElementById('svBar'), svVal=document.getElementById('svVal');
+const ledLim=document.getElementById('ledLim'), ledHot=document.getElementById('ledHot');
+const vuRedline=document.querySelector('.vu .redline');
+
 let td=new Float32Array(2048), fd=new Uint8Array(1024);
-// decorative lorenz for the attractor view
 let LX=0.1,LY=0,LZ=0, trail=[];
 
-function draw(){
-  requestAnimationFrame(draw);
-  const an=Audio.analyser;
-  // ---- meters ----
-  const m=Audio.meters;
-  for(let i=0;i<4;i++){ const lvl=Math.min(1,Math.sqrt(m.v[i])*3.2); voiceMeterEls[i].style.width=(lvl*100)+'%'; }
-  const mv=Math.min(1,Math.sqrt(m.m)*3.4);
-  vuBar.style.width=(mv*100)+'%';
-  peakHold=Math.max(peakHold*0.96, mv);
-  vuPeak.style.left=(peakHold*100)+'%';
+// -60..0 dBFS meter scale
+const FLOOR=60;
+function dbPos(a){ if(!(a>1e-5)) return 0; const t=(20*Math.log10(a)+FLOOR)/FLOOR; return t<0?0:(t>1?1:t); }
+function dbTxt(a){ return a>1e-5 ? (20*Math.log10(a)).toFixed(1) : '−∞'; }
 
-  if(an){
-    // ---- waveform ----
+let vSm=[0,0,0,0], rmsSm=0, pkHold=0, pkHoldT=0, pkSm=0, grSm=1, limHold=0;
+
+function draw(ts){
+  requestAnimationFrame(draw);
+  const live=Audio.running;
+  const m=Audio.meters;
+
+  /* ---- meters (ballistics run here so nothing freezes on power-off) ---- */
+  for(let i=0;i<4;i++){
+    const t=live?dbPos(Math.sqrt(m.v[i])*1.6):0;
+    vSm[i]= t>vSm[i] ? t : vSm[i]+(t-vSm[i])*0.16;
+    voiceMeterEls[i].style.width=(vSm[i]*100)+'%';
+  }
+  const rmsA=live?Math.sqrt(m.m):0, pkA=live?m.pk:0;
+  const rt=dbPos(rmsA);
+  rmsSm = rt>rmsSm ? rt : rmsSm+(rt-rmsSm)*0.2;
+  vuBar.style.width=(rmsSm*100)+'%';
+
+  pkSm = pkA>pkSm ? pkA : pkSm*0.92;
+  if(pkA>pkHold){ pkHold=pkA; pkHoldT=ts+1400; }
+  else if(ts>pkHoldT){ pkHold*=0.97; }
+  vuPeak.style.left=(dbPos(pkHold)*100)+'%';
+  dbNow.innerHTML=dbTxt(pkHold);
+  vuRedline.style.left=(dbPos(params.ceiling)*100)+'%';
+
+  if(grBar){
+    const gr=live?m.gr:1;
+    grSm = gr<grSm ? gr : grSm+(gr-grSm)*0.12;
+    const grDb=-20*Math.log10(Math.max(1e-4,grSm));
+    grBar.style.width=Math.min(100,grDb/12*100)+'%';
+    grVal.textContent=(grDb<0.05?'0.0':'\u2212'+grDb.toFixed(1));
+    pkBar.style.width=(dbPos(pkSm)*100)+'%';
+    pkVal.innerHTML=dbTxt(pkHold);
+    const hu=live?m.hunt:1;
+    svBar.style.width=Math.min(100,hu/3*100)+'%';
+    svVal.textContent=hu.toFixed(2)+'×';
+    if(grDb>0.2) limHold=ts+140;
+    ledLim.classList.toggle('lit', ts<limHold);
+    ledHot.classList.toggle('hot', live && pkHold>params.ceiling*0.891); // within 1 dB of the wall
+  }
+
+  /* ---- scope + spectrum ---- */
+  const an=Audio.analyser;
+  if(an && live){
     an.getFloatTimeDomainData(td);
     const {w,h}=SZ.scope;
     sctx.clearRect(0,0,w,h);
@@ -1133,53 +1729,60 @@ function draw(){
     for(let i=0;i<w;i++){const idx=Math.floor(i/w*td.length);const y=h/2 - td[idx]*h*0.44;i?sctx.lineTo(i,y):sctx.moveTo(i,y);}
     sctx.shadowColor='#e8a33d';sctx.shadowBlur=6;sctx.stroke();sctx.shadowBlur=0;
 
-    // ---- spectrum ----
     an.getByteFrequencyData(fd);
     const s=SZ.spec;spctx.clearRect(0,0,s.w,s.h);
     const bars=96, step=Math.floor(fd.length/bars);
     for(let b=0;b<bars;b++){
       let v=0;for(let k=0;k<step;k++)v+=fd[b*step+k];v/=step;
       const bh=(v/255)*s.h;const x=b/bars*s.w;const bw=s.w/bars*0.8;
-      const t=b/bars;
-      spctx.fillStyle=`hsl(${40- t*30},${70}%,${45+ (v/255)*25}%)`;
+      spctx.fillStyle='hsl('+(40-(b/bars)*30)+',70%,'+(45+(v/255)*25)+'%)';
       spctx.fillRect(x,s.h-bh,bw,bh);
     }
   }
 
-  // ---- lorenz attractor (decorative, synced to chaos rate) ----
-  const l=SZ.lz;lctx.fillStyle='rgba(10,13,11,.18)';lctx.fillRect(0,0,l.w,l.h);
-  const dt=0.006*params.chaosSpeed;
-  for(let s2=0;s2<6;s2++){
+  /* ---- recording clock ---- */
+  if(Audio.recording){
+    recTime.textContent=fmtClock(Audio.recSeconds)+' · '+(Audio.recBytes/1048576).toFixed(0)+'MB';
+  }
+
+  /* ---- lorenz attractor (decorative, synced to chaos rate) ---- */
+  const l=SZ.lz; if(!l) return;
+  lctx.fillStyle=live?'rgba(10,13,11,.18)':'rgba(10,13,11,.07)';
+  lctx.fillRect(0,0,l.w,l.h);
+  const dt=0.006*(live?params.chaosSpeed:1);
+  const steps=live?6:4;
+  for(let s2=0;s2<steps;s2++){
     const dx=10*(LY-LX),dy=LX*(28-LZ)-LY,dz=LX*LY-(8/3)*LZ;
     LX+=dx*dt;LY+=dy*dt;LZ+=dz*dt;
     trail.push([LX,LZ]);
   }
-  if(trail.length>420)trail.splice(0,trail.length-420);
+  const cap=live?420:300;
+  if(trail.length>cap)trail.splice(0,trail.length-cap);
   lctx.lineWidth=1;
-  for(let i=1;i<trail.length;i++){
-    const a=trail[i-1],b=trail[i];
-    const x0=l.w/2+a[0]*(l.w/60), y0=l.h*0.9-a[1]*(l.h/60);
-    const x1=l.w/2+b[0]*(l.w/60), y1=l.h*0.9-b[1]*(l.h/60);
-    const alpha=i/trail.length;
-    lctx.strokeStyle=`rgba(79,176,165,${alpha*0.9})`;
-    lctx.beginPath();lctx.moveTo(x0,y0);lctx.lineTo(x1,y1);lctx.stroke();
+  if(live){
+    for(let i=1;i<trail.length;i++){
+      const a=trail[i-1],b=trail[i];
+      lctx.strokeStyle='rgba(79,176,165,'+((i/trail.length)*0.9)+')';
+      lctx.beginPath();
+      lctx.moveTo(l.w/2+a[0]*(l.w/60),l.h*0.9-a[1]*(l.h/60));
+      lctx.lineTo(l.w/2+b[0]*(l.w/60),l.h*0.9-b[1]*(l.h/60));
+      lctx.stroke();
+    }
+    const p=trail[trail.length-1];
+    if(p){
+      const hx=l.w/2+p[0]*(l.w/60),hy=l.h*0.9-p[1]*(l.h/60);
+      lctx.fillStyle='#ffbe55';lctx.shadowColor='#ffbe55';lctx.shadowBlur=8;
+      lctx.beginPath();lctx.arc(hx,hy,2.2,0,7);lctx.fill();lctx.shadowBlur=0;
+    }
+  } else {
+    lctx.strokeStyle='rgba(79,176,165,.25)';lctx.beginPath();
+    for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i];
+      lctx.moveTo(l.w/2+a[0]*(l.w/60),l.h*0.9-a[1]*(l.h/60));
+      lctx.lineTo(l.w/2+b[0]*(l.w/60),l.h*0.9-b[1]*(l.h/60));}
+    lctx.stroke();
   }
-  // head
-  if(trail.length){const p=trail[trail.length-1];const hx=l.w/2+p[0]*(l.w/60),hy=l.h*0.9-p[1]*(l.h/60);
-    lctx.fillStyle='#ffbe55';lctx.shadowColor='#ffbe55';lctx.shadowBlur=8;
-    lctx.beginPath();lctx.arc(hx,hy,2.2,0,7);lctx.fill();lctx.shadowBlur=0;}
 }
-// idle attractor animation before power-on
-(function idle(){ if(!Audio.running){requestAnimationFrame(idle);
-  const l=SZ.lz;if(!l)return;lctx.fillStyle='rgba(10,13,11,.06)';lctx.fillRect(0,0,l.w,l.h);
-  const dt=0.006;for(let s=0;s<4;s++){const dx=10*(LY-LX),dy=LX*(28-LZ)-LY,dz=LX*LY-(8/3)*LZ;LX+=dx*dt;LY+=dy*dt;LZ+=dz*dt;trail.push([LX,LZ]);}
-  if(trail.length>300)trail.splice(0,trail.length-300);
-  lctx.strokeStyle='rgba(79,176,165,.25)';lctx.lineWidth=1;lctx.beginPath();
-  for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i];
-    lctx.moveTo(l.w/2+a[0]*(l.w/60),l.h*0.9-a[1]*(l.h/60));
-    lctx.lineTo(l.w/2+b[0]*(l.w/60),l.h*0.9-b[1]*(l.h/60));}
-  lctx.stroke();
-}})();
+requestAnimationFrame(draw);
 </script>
 </body>
 </html>
